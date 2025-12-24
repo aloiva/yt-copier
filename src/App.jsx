@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import FolderSelectionPage from './components/FolderSelectionPage';
 import ClassificationPage from './components/ClassificationPage';
 import ProgressPage from './components/ProgressPage';

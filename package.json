@@ -43,12 +43,6 @@
       "public/logo.png",
       "!node_modules/electron/**/*"
     ],
-    "extraResources": [
-      {
-        "from": "build",
-        "to": "build"
-      }
-    ],
     "win": {
       "target": "nsis",
       "icon": "public/logo.png"

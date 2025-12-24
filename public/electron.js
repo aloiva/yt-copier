@@ -30,26 +30,44 @@ function createWindow() {
   if (isDev) {
     startUrl = 'http://localhost:3000';
   } else {
-    // In production, load from the build folder
-    startUrl = `file://${path.join(__dirname, '../build/index.html')}`;
+    // In production, determine the correct path for the build files
+    const isPackaged = app.isPackaged;
+    let indexPath;
     
-    // Alternative path for packaged app
-    if (!require('fs').existsSync(path.join(__dirname, '../build/index.html'))) {
-      startUrl = `file://${path.join(__dirname, './build/index.html')}`;
+    if (isPackaged) {
+      // When the app is packaged, use the resources path
+      indexPath = path.join(process.resourcesPath, 'app.asar', 'build', 'index.html');
+      
+      // If the above doesn't exist, try without app.asar (for unpacked apps)
+      if (!require('fs').existsSync(indexPath)) {
+        indexPath = path.join(process.resourcesPath, 'build', 'index.html');
+      }
+      
+      // Another fallback for different packaging scenarios
+      if (!require('fs').existsSync(indexPath)) {
+        indexPath = path.join(__dirname, '..', 'build', 'index.html');
+      }
+    } else {
+      // For unpackaged production builds (npm run build)
+      indexPath = path.join(__dirname, '../build/index.html');
     }
+    
+    startUrl = `file://${indexPath}`;
   }
   
   console.log('Loading URL:', startUrl);
   console.log('isDev:', isDev);
+  console.log('isPackaged:', app.isPackaged);
   console.log('__dirname:', __dirname);
+  console.log('process.resourcesPath:', process.resourcesPath);
   
   mainWindow.loadURL(startUrl);
 
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
     
-    // Open DevTools in development
-    if (isDev) {
+    // Open DevTools in development AND temporarily in production for debugging
+    if (isDev || true) { // Temporarily enable for debugging
       mainWindow.webContents.openDevTools();
     }
   });
