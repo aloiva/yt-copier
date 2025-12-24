@@ -1,0 +1,273 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { FileClassifier, classOptions } from '../services/fileClassifier';
+
+const ClassificationPage = ({ appState, updateAppState }) => {
+  const [classifiedFiles, setClassifiedFiles] = useState([]);
+  const [selectedFiles, setSelectedFiles] = useState(new Set());
+  const [bulkClassification, setBulkClassification] = useState('');
+  const [summary, setSummary] = useState({});
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    // Classify files when component mounts
+    const classified = FileClassifier.classifyFiles(appState.videoFiles);
+    setClassifiedFiles(classified);
+    setSummary(FileClassifier.getClassificationSummary(classified));
+  }, [appState.videoFiles]);
+
+  const handleFileSelection = (fileId) => {
+    const newSelected = new Set(selectedFiles);
+    if (newSelected.has(fileId)) {
+      newSelected.delete(fileId);
+    } else {
+      newSelected.add(fileId);
+    }
+    setSelectedFiles(newSelected);
+  };
+
+  const handleSelectAll = () => {
+    if (selectedFiles.size === classifiedFiles.length) {
+      // Deselect all
+      setSelectedFiles(new Set());
+    } else {
+      // Select all
+      const allIds = new Set(classifiedFiles.map(file => file.id));
+      setSelectedFiles(allIds);
+    }
+  };
+
+  const handleSingleClassification = (fileId, newClassification) => {
+    const classOption = classOptions.find(opt => opt.value === newClassification);
+    
+    setClassifiedFiles(prev => prev.map(file => {
+      if (file.id === fileId) {
+        return {
+          ...file,
+          classification: newClassification,
+          folder: classOption?.folder || 'Other',
+          method: 'manual'
+        };
+      }
+      return file;
+    }));
+  };
+
+  const applyBulkClassification = () => {
+    if (!bulkClassification || selectedFiles.size === 0) return;
+    
+    const classOption = classOptions.find(opt => opt.value === bulkClassification);
+    
+    setClassifiedFiles(prev => prev.map(file => {
+      if (selectedFiles.has(file.id)) {
+        return {
+          ...file,
+          classification: bulkClassification,
+          folder: classOption?.folder || 'Other',
+          method: 'manual'
+        };
+      }
+      return file;
+    }));
+    
+    // Clear selections and bulk choice
+    setSelectedFiles(new Set());
+    setBulkClassification('');
+  };
+
+  const proceedToCopy = () => {
+    updateAppState({ classifiedFiles });
+    navigate('/progress');
+  };
+
+  const goBack = () => {
+    navigate('/');
+  };
+
+  useEffect(() => {
+    // Update summary when classifications change
+    setSummary(FileClassifier.getClassificationSummary(classifiedFiles));
+  }, [classifiedFiles]);
+
+  const getConfidenceColor = (confidence, method) => {
+    if (method === 'manual') return '#4CAF50';
+    if (confidence === 'high') return '#2196F3';
+    if (confidence === 'medium') return '#FF9800';
+    return '#9E9E9E';
+  };
+
+  const getConfidenceText = (confidence, method) => {
+    if (method === 'manual') return '👤 Manual';
+    if (confidence === 'high') return '🎯 Auto (High)';
+    if (confidence === 'medium') return '🤔 Auto (Medium)';
+    return '❓ Unclassified';
+  };
+
+  return (
+    <div>
+      <div className="card">
+        <h2 className="card-title">📋 Step 2: Review & Classify Videos</h2>
+        
+        {/* Summary */}
+        <div style={{ 
+          background: '#f8f9fa', 
+          padding: '20px', 
+          borderRadius: '8px', 
+          marginBottom: '25px',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gap: '15px'
+        }}>
+          <div className="status status-info">
+            📚 Class 7: <strong>{summary.class7 || 0}</strong>
+          </div>
+          <div className="status status-info">
+            📚 Class 8: <strong>{summary.class8 || 0}</strong>
+          </div>
+          <div className="status status-info">
+            📚 Class 9: <strong>{summary.class9 || 0}</strong>
+          </div>
+          <div className="status status-warning">
+            ❓ Unclassified: <strong>{summary.unclassified || 0}</strong>
+          </div>
+        </div>
+
+        {/* Bulk actions */}
+        {selectedFiles.size > 0 && (
+          <div style={{
+            background: '#e3f2fd',
+            padding: '20px',
+            borderRadius: '8px',
+            marginBottom: '25px'
+          }}>
+            <h3 style={{ margin: '0 0 15px 0', color: '#1976d2' }}>
+              📦 Bulk Action: {selectedFiles.size} file(s) selected
+            </h3>
+            <div style={{ display: 'flex', gap: '15px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <select 
+                value={bulkClassification}
+                onChange={(e) => setBulkClassification(e.target.value)}
+                style={{ padding: '10px', fontSize: '16px' }}
+              >
+                <option value="">-- Choose Classification --</option>
+                {classOptions.map(option => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <button 
+                className="btn btn-primary"
+                onClick={applyBulkClassification}
+                disabled={!bulkClassification}
+              >
+                📝 Apply to Selected
+              </button>
+              <button 
+                className="btn btn-outline"
+                onClick={() => setSelectedFiles(new Set())}
+              >
+                ❌ Clear Selection
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Files table */}
+      <div className="card">
+        <table className="table">
+          <thead>
+            <tr>
+              <th style={{ width: '50px' }}>
+                <input
+                  type="checkbox"
+                  checked={selectedFiles.size === classifiedFiles.length && classifiedFiles.length > 0}
+                  onChange={handleSelectAll}
+                />
+              </th>
+              <th>📁 Video File</th>
+              <th>🎯 Auto-Detection</th>
+              <th>📂 Destination Folder</th>
+              <th>⚙️ Override</th>
+            </tr>
+          </thead>
+          <tbody>
+            {classifiedFiles.map((file) => (
+              <tr 
+                key={file.id}
+                className={selectedFiles.has(file.id) ? 'selected' : ''}
+              >
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={selectedFiles.has(file.id)}
+                    onChange={() => handleFileSelection(file.id)}
+                  />
+                </td>
+                <td>
+                  <div style={{ fontWeight: '600', marginBottom: '5px' }}>
+                    {file.name}
+                  </div>
+                  <div style={{ fontSize: '14px', color: '#666' }}>
+                    {(file.size / (1024 * 1024)).toFixed(1)} MB
+                  </div>
+                </td>
+                <td>
+                  <div 
+                    className="status"
+                    style={{ 
+                      background: getConfidenceColor(file.confidence, file.method) + '20',
+                      color: getConfidenceColor(file.confidence, file.method),
+                      border: `1px solid ${getConfidenceColor(file.confidence, file.method)}40`
+                    }}
+                  >
+                    {getConfidenceText(file.confidence, file.method)}
+                  </div>
+                </td>
+                <td>
+                  <strong style={{ fontSize: '16px' }}>
+                    📁 {file.folder}
+                  </strong>
+                </td>
+                <td>
+                  <select
+                    value={file.classification}
+                    onChange={(e) => handleSingleClassification(file.id, e.target.value)}
+                    style={{ minWidth: '180px' }}
+                  >
+                    <option value="unclassified">❓ Unclassified</option>
+                    {classOptions.map(option => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="nav-buttons">
+        <button 
+          className="btn btn-outline"
+          onClick={goBack}
+        >
+          ⬅️ Back to Folder Selection
+        </button>
+        
+        <button 
+          className="btn btn-primary"
+          onClick={proceedToCopy}
+          style={{ fontSize: '20px', padding: '20px 40px' }}
+        >
+          🚀 Start Copying ({classifiedFiles.length} files)
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default ClassificationPage;
