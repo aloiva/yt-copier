@@ -25,9 +25,23 @@ function createWindow() {
   });
 
   // Load the app
-  const startUrl = isDev 
-    ? 'http://localhost:3000' 
-    : `file://${path.join(__dirname, '../build/index.html')}`;
+  let startUrl;
+  
+  if (isDev) {
+    startUrl = 'http://localhost:3000';
+  } else {
+    // In production, load from the build folder
+    startUrl = `file://${path.join(__dirname, '../build/index.html')}`;
+    
+    // Alternative path for packaged app
+    if (!require('fs').existsSync(path.join(__dirname, '../build/index.html'))) {
+      startUrl = `file://${path.join(__dirname, './build/index.html')}`;
+    }
+  }
+  
+  console.log('Loading URL:', startUrl);
+  console.log('isDev:', isDev);
+  console.log('__dirname:', __dirname);
   
   mainWindow.loadURL(startUrl);
 

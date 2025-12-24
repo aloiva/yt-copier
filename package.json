@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Desktop app for copying and organizing educational videos",
   "author": "Educational Video Organizer",
+  "homepage": "./",
   "main": "public/electron.js",
   "private": true,
   "dependencies": {
@@ -38,7 +39,15 @@
       "build/**/*",
       "node_modules/**/*",
       "public/electron.js",
-      "public/preload.js"
+      "public/preload.js",
+      "public/logo.png",
+      "!node_modules/electron/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "build",
+        "to": "build"
+      }
     ],
     "win": {
       "target": "nsis",
