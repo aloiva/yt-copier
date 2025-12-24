@@ -2,6 +2,7 @@
   "name": "yt-copier",
   "version": "1.0.0",
   "description": "Desktop app for copying and organizing educational videos",
+  "author": "Educational Video Organizer",
   "main": "public/electron.js",
   "private": true,
   "dependencies": {
@@ -12,7 +13,6 @@
     "react-dom": "^18.2.0",
     "react-router-dom": "^6.3.0",
     "react-scripts": "5.0.1",
-    "electron": "^22.0.0",
     "electron-is-dev": "^2.0.0",
     "concurrently": "^7.6.0",
     "cross-env": "^7.0.3",
@@ -37,7 +37,8 @@
     "files": [
       "build/**/*",
       "node_modules/**/*",
-      "public/electron.js"
+      "public/electron.js",
+      "public/preload.js"
     ],
     "win": {
       "target": "nsis",
@@ -45,6 +46,7 @@
     }
   },
   "devDependencies": {
+    "electron": "^22.0.0",
     "electron-builder": "^23.6.0"
   },
   "eslintConfig": {
