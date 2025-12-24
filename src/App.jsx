@@ -7,13 +7,21 @@ import CategoryManager from './components/CategoryManager';
 import './styles/index.css';
 
 function App() {
+  // Default categories for videos (same as CategoryManager)
+  const defaultCategories = [
+    { id: 'class-7', name: 'Class 7', parentId: null, folderName: 'Class 7', keywords: ['class 7', 'grade 7', 'std 7', '7th', 'vii', 'seven'] },
+    { id: 'class-8', name: 'Class 8', parentId: null, folderName: 'Class 8', keywords: ['class 8', 'grade 8', 'std 8', '8th', 'viii', 'eight'] },
+    { id: 'class-9', name: 'Class 9', parentId: null, folderName: 'Class 9', keywords: ['class 9', 'grade 9', 'std 9', '9th', 'ix', 'nine'] },
+    { id: 'gym-videos', name: 'Gym Videos', parentId: null, folderName: 'gym workout', keywords: ['gym', 'workout', 'fitness', 'exercise'] },
+  ];
+
   const [appState, setAppState] = useState({
     phoneFolderPath: '',
     usbFolderPath: '',
     videoFiles: [],
     classifiedFiles: [],
     autoDelete: false, // New setting for auto-delete
-    categories: [], // Custom categories
+    categories: defaultCategories, // Initialize with default categories
     copyProgress: {
       currentFile: '',
       completed: 0,
@@ -33,6 +41,10 @@ function App() {
 
   const handleCategoriesChange = (newCategories) => {
     updateAppState({ categories: newCategories });
+  };
+
+  const resetToDefaultCategories = () => {
+    updateAppState({ categories: defaultCategories });
   };
 
   const openCategoryManager = () => {
@@ -60,7 +72,7 @@ function App() {
             />
             <div>
               <h1 className="app-title">📱➡️💾 YT-Copier</h1>
-              <p className="app-subtitle">Copy and organize your educational videos easily</p>
+              <p className="app-subtitle">Copy and organize your videos easily</p>
             </div>
           </div>
         </header>
@@ -116,6 +128,8 @@ function App() {
           categories={appState.categories}
           onCategoriesChange={handleCategoriesChange}
           onClose={closeCategoryManager}
+          onResetToDefaults={resetToDefaultCategories}
+          usbPath={appState.usbFolderPath}
         />
       )}
     </>

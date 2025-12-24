@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
-const FolderSetupModal = ({ usbPath, isOpen, onClose, onComplete }) => {
+const FolderSetupModal = ({ usbPath, categories, isOpen, onClose, onComplete }) => {
   const [folderStatus, setFolderStatus] = useState({});
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -14,13 +14,36 @@ const FolderSetupModal = ({ usbPath, isOpen, onClose, onComplete }) => {
   const checkFolders = async () => {
     try {
       setLoading(true);
-      const status = await window.electronAPI.checkFoldersExist(usbPath);
+      // Get folder names from categories instead of hardcoded list
+      const folderNames = getFolderNames();
+      const status = await window.electronAPI.checkFoldersExist(usbPath, folderNames);
       setFolderStatus(status);
     } catch (error) {
       console.error('Error checking folders:', error);
     } finally {
       setLoading(false);
     }
+  };
+
+  const getFolderNames = () => {
+    if (!categories || categories.length === 0) {
+      return ['Other']; // Fallback folder
+    }
+    
+    // Helper function to get full folder path for categories with parents
+    const getFullPath = (category) => {
+      if (!category.parentId) return category.folderName || category.name;
+      
+      const parent = categories.find(cat => cat.id === category.parentId);
+      if (!parent) return category.folderName || category.name;
+      
+      return `${getFullPath(parent)}/${category.folderName || category.name}`;
+    };
+    
+    // Get full paths for all categories (including nested ones)
+    const folders = categories.map(category => getFullPath(category));
+    folders.push('Other'); // Always include Other folder
+    return [...new Set(folders)]; // Remove duplicates
   };
 
   const createMissingFolders = async () => {
@@ -61,84 +84,56 @@ const FolderSetupModal = ({ usbPath, isOpen, onClose, onComplete }) => {
   if (!isOpen) return null;
 
   return (
-    <div style={{
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: 'rgba(0,0,0,0.5)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      zIndex: 1000
-    }}>
-      <div style={{
-        backgroundColor: 'white',
-        padding: '30px',
-        borderRadius: '12px',
-        maxWidth: '600px',
-        width: '90%',
-        boxShadow: '0 10px 30px rgba(0,0,0,0.3)'
-      }}>
-        <h3 style={{ marginTop: 0, color: '#333', fontSize: '24px' }}>
-          📁 USB Folder Setup
-        </h3>
+    <div className="modal-overlay">
+      <div className="modal-content folder-setup-modal">
+        <div className="modal-header">
+          <h3>📁 USB Folder Setup</h3>
+          <button onClick={onClose} className="close-btn">✕</button>
+        </div>
         
-        <p style={{ fontSize: '16px', color: '#666', marginBottom: '25px' }}>
-          Checking for required class folders in: <strong>{usbPath}</strong>
-        </p>
+        <div className="modal-body">
+          <p style={{ fontSize: '16px', color: '#666', marginBottom: '25px' }}>
+            Checking for required class folders in: <strong>{usbPath}</strong>
+          </p>
 
-        {loading ? (
-          <div className="status status-info">
-            🔍 Checking folders...
-          </div>
-        ) : (
-          <div>
-            <div style={{ marginBottom: '25px' }}>
-              {Object.entries(folderStatus).map(([folder, exists]) => (
-                <div key={folder} style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  padding: '12px',
-                  borderRadius: '8px',
-                  backgroundColor: exists ? '#e8f5e8' : '#fff3e0',
-                  marginBottom: '8px',
-                  border: `2px solid ${exists ? '#4caf50' : '#ff9800'}`
-                }}>
-                  <div style={{ fontSize: '24px', marginRight: '15px' }}>
-                    {exists ? '✅' : '❌'}
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: '600', fontSize: '16px' }}>
-                      📁 {folder}
-                    </div>
-                    <div style={{ fontSize: '14px', color: '#666' }}>
-                      {exists ? 'Folder exists' : 'Folder missing - will be created'}
-                    </div>
-                  </div>
-                </div>
-              ))}
+          {loading ? (
+            <div className="status status-info">
+              🔍 Checking folders...
             </div>
-
-            {allFoldersExist ? (
-              <div className="status status-success" style={{ marginBottom: '20px' }}>
-                ✅ All required folders exist! You can proceed with copying.
+          ) : (
+            <div>
+              <div className="folder-list" style={{ marginBottom: '25px' }}>
+                {Object.entries(folderStatus).map(([folder, exists]) => (
+                  <div key={folder} className={`folder-item ${exists ? 'exists' : 'missing'}`}>
+                    <div style={{ fontSize: '24px', marginRight: '15px' }}>
+                      {exists ? '✅' : '❌'}
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: '600', fontSize: '16px' }}>
+                        📁 {folder}
+                      </div>
+                      <div style={{ fontSize: '14px', color: '#666' }}>
+                        {exists ? 'Folder exists' : 'Folder missing - will be created'}
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ) : (
-              <div className="status status-warning" style={{ marginBottom: '20px' }}>
-                ⚠️ Missing {missingFolders.length} folder(s). They will be created automatically.
-              </div>
-            )}
-          </div>
-        )}
 
-        <div style={{
-          display: 'flex',
-          gap: '15px',
-          justifyContent: 'flex-end',
-          marginTop: '25px'
-        }}>
+              {allFoldersExist ? (
+                <div className="status status-success" style={{ marginBottom: '20px' }}>
+                  ✅ All required folders exist! You can proceed with copying.
+                </div>
+              ) : (
+                <div className="status status-warning" style={{ marginBottom: '20px' }}>
+                  ⚠️ Missing {missingFolders.length} folder(s). They will be created automatically.
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="modal-footer">
           <button 
             className="btn btn-outline"
             onClick={onClose}

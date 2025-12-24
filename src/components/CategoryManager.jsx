@@ -1,25 +1,19 @@
 import React, { useState, useEffect } from 'react';
 
-const CategoryManager = ({ categories, onCategoriesChange, onClose }) => {
+const CategoryManager = ({ categories, onCategoriesChange, onClose, onResetToDefaults, usbPath }) => {
   const [localCategories, setLocalCategories] = useState(categories || []);
   const [newCategoryName, setNewCategoryName] = useState('');
+  const [newCategoryFolderName, setNewCategoryFolderName] = useState('');
+  const [newCategoryKeywords, setNewCategoryKeywords] = useState('');
   const [selectedParentId, setSelectedParentId] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [editingName, setEditingName] = useState('');
-
-  // Default categories for educational videos
-  const defaultCategories = [
-    { id: 'class-7', name: 'Class 7', parentId: null, folderName: 'Class 7' },
-    { id: 'class-8', name: 'Class 8', parentId: null, folderName: 'Class 8' },
-    { id: 'class-9', name: 'Class 9', parentId: null, folderName: 'Class 9' },
-    { id: 'gym-videos', name: 'Gym Videos', parentId: null, folderName: 'Gym Videos' },
-  ];
+  const [editingFolderName, setEditingFolderName] = useState('');
+  const [editingKeywords, setEditingKeywords] = useState('');
 
   useEffect(() => {
-    if (!categories || categories.length === 0) {
-      setLocalCategories(defaultCategories);
-    }
-  }, []);
+    setLocalCategories(categories || []);
+  }, [categories]);
 
   const generateId = (name) => {
     return name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-');
@@ -28,15 +22,21 @@ const CategoryManager = ({ categories, onCategoriesChange, onClose }) => {
   const addCategory = () => {
     if (!newCategoryName.trim()) return;
 
+    const keywords = newCategoryKeywords.split(',').map(k => k.trim()).filter(k => k.length > 0);
+    const folderName = newCategoryFolderName.trim() || newCategoryName.trim(); // Use folder name or default to category name
+
     const newCategory = {
       id: generateId(newCategoryName),
       name: newCategoryName.trim(),
       parentId: selectedParentId,
-      folderName: newCategoryName.trim()
+      folderName: folderName,
+      keywords: keywords
     };
 
     setLocalCategories([...localCategories, newCategory]);
     setNewCategoryName('');
+    setNewCategoryFolderName('');
+    setNewCategoryKeywords('');
     setSelectedParentId(null);
   };
 
@@ -58,24 +58,33 @@ const CategoryManager = ({ categories, onCategoriesChange, onClose }) => {
 
   const startEdit = (category) => {
     setEditingId(category.id);
-    setEditingName(category.folderName);
+    setEditingName(category.name); // Edit the category name
+    setEditingFolderName(category.folderName); // Edit the folder name separately
+    setEditingKeywords(category.keywords ? category.keywords.join(', ') : '');
   };
 
   const saveEdit = () => {
     if (!editingName.trim()) return;
     
+    const keywords = editingKeywords.split(',').map(k => k.trim()).filter(k => k.length > 0);
+    const folderName = editingFolderName.trim() || editingName.trim(); // Use folder name or default to category name
+    
     setLocalCategories(localCategories.map(cat =>
       cat.id === editingId
-        ? { ...cat, folderName: editingName.trim(), name: editingName.trim() }
+        ? { ...cat, name: editingName.trim(), folderName: folderName, keywords: keywords }
         : cat
     ));
     setEditingId(null);
     setEditingName('');
+    setEditingFolderName('');
+    setEditingKeywords('');
   };
 
   const cancelEdit = () => {
     setEditingId(null);
     setEditingName('');
+    setEditingFolderName('');
+    setEditingKeywords('');
   };
 
   const saveCategories = () => {
@@ -84,7 +93,9 @@ const CategoryManager = ({ categories, onCategoriesChange, onClose }) => {
   };
 
   const resetToDefaults = () => {
-    setLocalCategories(defaultCategories);
+    if (onResetToDefaults) {
+      onResetToDefaults();
+    }
   };
 
   // Helper function to get root categories
@@ -93,14 +104,28 @@ const CategoryManager = ({ categories, onCategoriesChange, onClose }) => {
   // Helper function to get children of a category
   const getChildren = (parentId) => localCategories.filter(cat => cat.parentId === parentId);
 
-  // Helper function to get full folder path
-  const getFullPath = (category) => {
-    if (!category.parentId) return category.folderName;
+  // Helper function to get full folder path including USB drive
+  const getFullPath = (category, includeUsbPath = true) => {
+    let relativePath = '';
     
-    const parent = localCategories.find(cat => cat.id === category.parentId);
-    if (!parent) return category.folderName;
+    // Build the folder hierarchy
+    if (!category.parentId) {
+      relativePath = category.folderName || category.name;
+    } else {
+      const parent = localCategories.find(cat => cat.id === category.parentId);
+      if (parent) {
+        relativePath = `${getFullPath(parent, false)}/${category.folderName || category.name}`;
+      } else {
+        relativePath = category.folderName || category.name;
+      }
+    }
     
-    return `${getFullPath(parent)}/${category.folderName}`;
+    // Include USB path if available and requested
+    if (includeUsbPath && usbPath) {
+      return `${usbPath}\\${relativePath}`;
+    }
+    
+    return relativePath;
   };
 
   // Recursive component to render category tree
@@ -117,22 +142,58 @@ const CategoryManager = ({ categories, onCategoriesChange, onClose }) => {
             </span>
             {editingId === category.id ? (
               <div className="edit-mode">
-                <input
-                  type="text"
-                  value={editingName}
-                  onChange={(e) => setEditingName(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && saveEdit()}
-                  className="edit-input"
-                  autoFocus
-                />
-                <button onClick={saveEdit} className="btn-small btn-success">✓</button>
-                <button onClick={cancelEdit} className="btn-small btn-danger">✗</button>
+                <div className="edit-fields">
+                  <input
+                    type="text"
+                    value={editingName}
+                    onChange={(e) => setEditingName(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && saveEdit()}
+                    className="edit-input"
+                    placeholder="Category name (display name)"
+                    autoFocus
+                  />
+                  <input
+                    type="text"
+                    value={editingFolderName}
+                    onChange={(e) => setEditingFolderName(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && saveEdit()}
+                    className="edit-input"
+                    placeholder="Folder name (directory name)"
+                  />
+                  <input
+                    type="text"
+                    value={editingKeywords}
+                    onChange={(e) => setEditingKeywords(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && saveEdit()}
+                    className="edit-input"
+                    placeholder="Keywords (comma-separated)"
+                  />
+                </div>
+                <div className="edit-actions">
+                  <button onClick={saveEdit} className="btn-small btn-success">✓</button>
+                  <button onClick={cancelEdit} className="btn-small btn-danger">✗</button>
+                </div>
               </div>
             ) : (
               <>
                 <div className="category-details">
-                  <div className="category-name">{category.name}</div>
-                  <div className="category-path">{getFullPath(category)}</div>
+                  <div className="category-name">
+                    <strong>{category.name}</strong>
+                    <span className="category-label"> (Display Name)</span>
+                  </div>
+                  <div className="category-folder">
+                    <span className="folder-label">Folder:</span> 
+                    <code className="folder-name">{category.folderName || category.name}</code>
+                  </div>
+                  <div className="category-path">
+                    <span className="path-label">Full Path:</span> 
+                    <small className="full-path">{getFullPath(category)}</small>
+                  </div>
+                  {category.keywords && category.keywords.length > 0 && (
+                    <div className="category-keywords">
+                      <small><strong>Keywords:</strong> {category.keywords.join(', ')}</small>
+                    </div>
+                  )}
                 </div>
                 <div className="category-actions">
                   <button
@@ -175,15 +236,40 @@ const CategoryManager = ({ categories, onCategoriesChange, onClose }) => {
             <h3>Add New Category</h3>
             <div className="form-row">
               <div className="form-group">
-                <label>Category Name:</label>
+                <label>Category Name (Display Name):</label>
                 <input
                   type="text"
                   value={newCategoryName}
                   onChange={(e) => setNewCategoryName(e.target.value)}
-                  placeholder="e.g., Chapter 1, Gym Videos, etc."
+                  placeholder="e.g., Gym Videos, Science Topics, etc."
                   className="form-input"
                   onKeyPress={(e) => e.key === 'Enter' && addCategory()}
                 />
+                <small className="help-text">This is how the category appears in the app</small>
+              </div>
+              <div className="form-group">
+                <label>Folder Name (Directory Name):</label>
+                <input
+                  type="text"
+                  value={newCategoryFolderName}
+                  onChange={(e) => setNewCategoryFolderName(e.target.value)}
+                  placeholder="e.g., Gym Videos, Science, etc. (leave empty to use category name)"
+                  className="form-input"
+                  onKeyPress={(e) => e.key === 'Enter' && addCategory()}
+                />
+                <small className="help-text">This will be the actual folder name on your USB drive</small>
+              </div>
+              <div className="form-group">
+                <label>Keywords (comma-separated):</label>
+                <input
+                  type="text"
+                  value={newCategoryKeywords}
+                  onChange={(e) => setNewCategoryKeywords(e.target.value)}
+                  placeholder="e.g., class 9, grade 9, ninth, 9th"
+                  className="form-input"
+                  onKeyPress={(e) => e.key === 'Enter' && addCategory()}
+                />
+                <small className="help-text">These keywords will be used to auto-classify files</small>
               </div>
               <div className="form-group">
                 <label>Parent Category (optional):</label>
@@ -195,7 +281,7 @@ const CategoryManager = ({ categories, onCategoriesChange, onClose }) => {
                   <option value="">None (Root Category)</option>
                   {localCategories.map(cat => (
                     <option key={cat.id} value={cat.id}>
-                      {getFullPath(cat)}
+                      {getFullPath(cat, false)}
                     </option>
                   ))}
                 </select>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileClassifier, classOptions } from '../services/fileClassifier';
+import { FileClassifier } from '../services/fileClassifier';
 import FolderSetupModal from './FolderSetupModal';
 
 const ClassificationPage = ({ appState, updateAppState, openCategoryManager }) => {
@@ -11,44 +11,18 @@ const ClassificationPage = ({ appState, updateAppState, openCategoryManager }) =
   const [showFolderSetup, setShowFolderSetup] = useState(false);
   const navigate = useNavigate();
 
-  // Get available categories (custom + default)
+  // Get available categories from custom categories
   const getAvailableCategories = () => {
-    const defaultOptions = classOptions.map(option => ({
-      ...option,
-      isCustom: false,
-      folderPath: option.folder // Use existing folder property for defaults
-    }));
-    
-    const customCategories = appState.categories || [];
-    
-    // Convert custom categories to options format
-    const customOptions = customCategories.map(category => ({
-      value: category.folderName,
-      label: category.name,
-      keywords: [], // Custom categories don't have auto-classification keywords
-      isCustom: true,
-      folderPath: getFullCategoryPath(category)
-    }));
-    
-    return [...customOptions, ...defaultOptions];
-  };
-  
-  // Helper function to get full category path
-  const getFullCategoryPath = (category) => {
-    if (!category.parentId) return category.folderName;
-    
-    const parent = appState.categories.find(cat => cat.id === category.parentId);
-    if (!parent) return category.folderName;
-    
-    return `${getFullCategoryPath(parent)}/${category.folderName}`;
+    const categories = appState.categories || [];
+    return FileClassifier.getCategoryOptions(categories);
   };
 
   useEffect(() => {
     // Classify files when component mounts
-    const classified = FileClassifier.classifyFiles(appState.videoFiles);
+    const classified = FileClassifier.classifyFiles(appState.videoFiles, appState.categories || []);
     setClassifiedFiles(classified);
-    setSummary(FileClassifier.getClassificationSummary(classified));
-  }, [appState.videoFiles]);
+    setSummary(FileClassifier.getClassificationSummary(classified, appState.categories || []));
+  }, [appState.videoFiles, appState.categories]);
 
   const handleFileSelection = (fileId) => {
     const newSelected = new Set(selectedFiles);
@@ -79,7 +53,7 @@ const ClassificationPage = ({ appState, updateAppState, openCategoryManager }) =
         return {
           ...file,
           classification: newClassification,
-          folder: classOption?.folderPath || 'Other',
+          folder: classOption?.folder || 'Other',
           method: 'manual'
         };
       }
@@ -97,7 +71,7 @@ const ClassificationPage = ({ appState, updateAppState, openCategoryManager }) =
         return {
           ...file,
           classification: bulkClassification,
-          folder: classOption?.folderPath || 'Other',
+          folder: classOption?.folder || 'Other',
           method: 'manual'
         };
       }
@@ -126,8 +100,8 @@ const ClassificationPage = ({ appState, updateAppState, openCategoryManager }) =
 
   useEffect(() => {
     // Update summary when classifications change
-    setSummary(FileClassifier.getClassificationSummary(classifiedFiles));
-  }, [classifiedFiles]);
+    setSummary(FileClassifier.getClassificationSummary(classifiedFiles, appState.categories || []));
+  }, [classifiedFiles, appState.categories]);
 
   const getConfidenceColor = (confidence, method) => {
     if (method === 'manual') return '#4CAF50';
@@ -363,6 +337,7 @@ const ClassificationPage = ({ appState, updateAppState, openCategoryManager }) =
 
       <FolderSetupModal 
         usbPath={appState.usbFolderPath}
+        categories={appState.categories}
         isOpen={showFolderSetup}
         onClose={() => setShowFolderSetup(false)}
         onComplete={handleFolderSetupComplete}

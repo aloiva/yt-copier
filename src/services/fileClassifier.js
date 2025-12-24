@@ -1,68 +1,40 @@
-// File classification patterns and logic
-export const classPatterns = {
-  class7: {
-    patterns: [
-      /(?:class|grade|std|standard)\s*(?:7|vii|seven)/i,
-      /\b(?:7th|seventh)\s*(?:class|grade|standard)?\b/i,
-      /(?:grade|std)\s*7\b/i
-    ],
-    folder: 'Class 7',
-    keywords: ['class 7', 'grade 7', 'std 7', '7th', 'vii', 'seven']
-  },
-  class8: {
-    patterns: [
-      /(?:class|grade|std|standard)\s*(?:8|viii|eight)/i,
-      /\b(?:8th|eighth)\s*(?:class|grade|standard)?\b/i,
-      /(?:grade|std)\s*8\b/i
-    ],
-    folder: 'Class 8',
-    keywords: ['class 8', 'grade 8', 'std 8', '8th', 'viii', 'eight']
-  },
-  class9: {
-    patterns: [
-      /(?:class|grade|std|standard)\s*(?:9|ix|nine)/i,
-      /\b(?:9th|ninth)\s*(?:class|grade|standard)?\b/i,
-      /(?:grade|std)\s*9\b/i
-    ],
-    folder: 'Class 9',
-    keywords: ['class 9', 'grade 9', 'std 9', '9th', 'ix', 'nine']
-  }
-};
-
-export const classOptions = [
-  { value: 'class7', label: '📚 Class 7', folder: 'Class 7' },
-  { value: 'class8', label: '📚 Class 8', folder: 'Class 8' },
-  { value: 'class9', label: '📚 Class 9', folder: 'Class 9' },
-  { value: 'other', label: '📁 Other/Miscellaneous', folder: 'Other' }
-];
-
+// File classification logic using custom categories
 export class FileClassifier {
-  static classifyFile(filename) {
+  static classifyFile(filename, categories) {
+    if (!categories || categories.length === 0) {
+      return {
+        classification: 'unclassified',
+        confidence: 'none',
+        folder: 'Other',
+        method: 'none'
+      };
+    }
+
     const cleanName = filename.toLowerCase();
     
-    // Try to match each class pattern
-    for (const [classKey, classData] of Object.entries(classPatterns)) {
-      for (const pattern of classData.patterns) {
-        if (pattern.test(cleanName)) {
-          return {
-            classification: classKey,
-            confidence: 'high',
-            folder: classData.folder,
-            method: 'pattern'
-          };
-        }
-      }
-    }
+    // Helper function to get full folder path for categories with parents
+    const getFullPath = (category) => {
+      if (!category.parentId) return category.folderName || category.name;
+      
+      const parent = categories.find(cat => cat.id === category.parentId);
+      if (!parent) return category.folderName || category.name;
+      
+      return `${getFullPath(parent)}/${category.folderName || category.name}`;
+    };
     
-    // Check for keyword matches (lower confidence)
-    for (const [classKey, classData] of Object.entries(classPatterns)) {
-      for (const keyword of classData.keywords) {
-        if (cleanName.includes(keyword.toLowerCase())) {
+    // Try to match each category's keywords
+    for (const category of categories) {
+      if (!category.keywords || category.keywords.length === 0) continue;
+      
+      for (const keyword of category.keywords) {
+        const keywordLower = keyword.toLowerCase().trim();
+        if (keywordLower && cleanName.includes(keywordLower)) {
           return {
-            classification: classKey,
-            confidence: 'medium',
-            folder: classData.folder,
-            method: 'keyword'
+            classification: category.id,
+            confidence: 'high',
+            folder: getFullPath(category), // Use full path for nested categories
+            method: 'keyword',
+            categoryName: category.name
           };
         }
       }
@@ -77,9 +49,9 @@ export class FileClassifier {
     };
   }
   
-  static classifyFiles(videoFiles) {
+  static classifyFiles(videoFiles, categories) {
     return videoFiles.map(file => {
-      const classification = this.classifyFile(file.name);
+      const classification = this.classifyFile(file.name, categories);
       return {
         ...file,
         ...classification,
@@ -89,19 +61,55 @@ export class FileClassifier {
     });
   }
   
-  static getClassificationSummary(classifiedFiles) {
+  static getClassificationSummary(classifiedFiles, categories = []) {
     const summary = {
-      class7: 0,
-      class8: 0,
-      class9: 0,
       unclassified: 0,
       total: classifiedFiles.length
     };
     
+    // Initialize counters for all categories
+    if (categories && categories.length > 0) {
+      categories.forEach(category => {
+        summary[category.id] = 0;
+      });
+    }
+    
+    // Count files in each category
     classifiedFiles.forEach(file => {
-      summary[file.classification] = (summary[file.classification] || 0) + 1;
+      if (summary.hasOwnProperty(file.classification)) {
+        summary[file.classification]++;
+      } else {
+        summary.unclassified++;
+      }
     });
     
     return summary;
+  }
+
+  static getCategoryOptions(categories) {
+    // Helper function to get full folder path for categories with parents
+    const getFullPath = (category) => {
+      if (!category.parentId) return category.folderName || category.name;
+      
+      const parent = categories.find(cat => cat.id === category.parentId);
+      if (!parent) return category.folderName || category.name;
+      
+      return `${getFullPath(parent)}/${category.folderName || category.name}`;
+    };
+    
+    const options = categories.map(category => ({
+      value: category.id,
+      label: `📁 ${category.name}`,
+      folder: getFullPath(category) // Use full path for nested categories
+    }));
+    
+    // Add "Other" option
+    options.push({
+      value: 'other',
+      label: '📁 Other/Miscellaneous',
+      folder: 'Other'
+    });
+    
+    return options;
   }
 }

@@ -357,6 +357,13 @@ input[type="checkbox"] {
   outline: none;
 }
 
+.help-text {
+  font-size: 12px;
+  color: #666;
+  margin-top: 4px;
+  font-style: italic;
+}
+
 .categories-section {
   background: white;
   border: 1px solid #e9ecef;
@@ -416,17 +423,77 @@ input[type="checkbox"] {
   font-weight: 600;
   font-size: 16px;
   color: #333;
+  margin-bottom: 4px;
+}
+
+.category-label {
+  font-weight: normal;
+  font-size: 12px;
+  color: #888;
+  font-style: italic;
+}
+
+.category-folder {
+  margin: 4px 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.folder-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #2196F3;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.folder-name {
+  background: #e3f2fd;
+  color: #1565c0;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .category-path {
-  font-size: 14px;
+  margin: 4px 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.path-label {
+  font-size: 11px;
+  font-weight: 600;
   color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.full-path {
   font-family: 'Courier New', monospace;
   background: #f8f9fa;
+  padding: 1px 4px;
+  border-radius: 3px;
+  color: #495057;
+  font-size: 11px;
+  border: 1px solid #e9ecef;
+}
+
+.category-keywords {
+  font-size: 12px;
+  color: #666;
+  margin-top: 4px;
+  font-style: italic;
+}
+
+.category-keywords small {
+  background: #e3f2fd;
   padding: 2px 6px;
-  border-radius: 4px;
-  margin-top: 2px;
-  display: inline-block;
+  border-radius: 3px;
 }
 
 .category-actions {
@@ -461,13 +528,23 @@ input[type="checkbox"] {
 
 .edit-mode {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 10px;
   flex: 1;
 }
 
+.edit-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.edit-actions {
+  display: flex;
+  gap: 5px;
+}
+
 .edit-input {
-  flex: 1;
   padding: 8px;
   border: 2px solid #4CAF50;
   border-radius: 4px;
@@ -508,6 +585,44 @@ input[type="checkbox"] {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+.modal-body {
+  padding: 20px;
+  overflow-y: auto;
+  flex: 1;
+  max-height: calc(90vh - 140px); /* Account for header and footer */
+}
+
+/* Folder Setup Modal specific styles */
+.folder-setup-modal {
+  max-width: 600px;
+  width: 90%;
+}
+
+.folder-list {
+  max-height: 300px;
+  overflow-y: auto;
+  margin-bottom: 20px;
+}
+
+.folder-item {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  border: 2px solid;
+}
+
+.folder-item.exists {
+  background-color: #e8f5e8;
+  border-color: #4caf50;
+}
+
+.folder-item.missing {
+  background-color: #fff3e0;
+  border-color: #ff9800;
 }
 
 .modal-header {

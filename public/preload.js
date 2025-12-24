@@ -13,6 +13,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getBasename: (filePath) => ipcRenderer.invoke('get-basename', filePath),
   
   // Folder management
-  checkFoldersExist: (usbPath) => ipcRenderer.invoke('check-folders-exist', usbPath),
+  checkFoldersExist: (usbPath, folderNames) => ipcRenderer.invoke('check-folders-exist', usbPath, folderNames),
   createFolders: (usbPath, foldersToCreate) => ipcRenderer.invoke('create-folders', usbPath, foldersToCreate)
 });

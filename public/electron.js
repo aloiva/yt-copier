@@ -232,9 +232,9 @@ async function copyFileWithRetry(sourceFile, destinationPath, retryCount = 0, au
 }
 
 // Add handlers for folder management
-ipcMain.handle('check-folders-exist', async (event, usbPath) => {
+ipcMain.handle('check-folders-exist', async (event, usbPath, folderNames) => {
   try {
-    const folders = ['Class 7', 'Class 8', 'Class 9'];
+    const folders = folderNames || ['Other']; // Use provided folder names or fallback
     const folderStatus = {};
     
     for (const folder of folders) {

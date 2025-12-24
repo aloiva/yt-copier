@@ -1,8 +1,8 @@
 {
   "name": "yt-copier",
   "version": "1.0.0",
-  "description": "Desktop app for copying and organizing educational videos",
-  "author": "Educational Video Organizer",
+  "description": "Desktop app for copying and organizing videos",
+  "author": "Video Organizer",
   "homepage": "./",
   "main": "public/electron.js",
   "private": true,
