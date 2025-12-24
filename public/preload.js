@@ -9,7 +9,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   copyFile: (sourceFile, destinationPath, autoDelete = false) => ipcRenderer.invoke('copy-file', sourceFile, destinationPath, autoDelete),
   
   // File system helpers - moved to main process
-  joinPath: (...paths) => ipcRenderer.invoke('join-path', paths),
+  joinPath: (...paths) => ipcRenderer.invoke('join-path', ...paths),
   getBasename: (filePath) => ipcRenderer.invoke('get-basename', filePath),
   
   // Folder management

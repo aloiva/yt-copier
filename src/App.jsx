@@ -30,8 +30,22 @@ function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1 className="app-title">📱➡️💾 YT-Copier</h1>
-        <p className="app-subtitle">Copy and organize your educational videos easily</p>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '15px' }}>
+          <img 
+            src="logo.png" 
+            alt="YT-Copier Logo" 
+            style={{ 
+              width: '48px', 
+              height: '48px', 
+              borderRadius: '8px',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.2)' 
+            }} 
+          />
+          <div>
+            <h1 className="app-title">📱➡️💾 YT-Copier</h1>
+            <p className="app-subtitle">Copy and organize your educational videos easily</p>
+          </div>
+        </div>
       </header>
       
       <main className="app-content">

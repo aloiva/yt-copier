@@ -20,7 +20,7 @@ function createWindow() {
       webSecurity: false
     },
     show: false,
-    icon: path.join(__dirname, '../build/icon.png'),
+    icon: path.join(__dirname, '../public/logo.png'),
     titleBarStyle: 'default'
   });
 
@@ -125,6 +125,18 @@ ipcMain.handle('get-usb-drives', async () => {
   }
 });
 
+// Add path operation handlers right after other IPC handlers
+ipcMain.handle('join-path', async (event, ...paths) => {
+  console.log('join-path called with:', paths);
+  const result = path.join(...paths);
+  console.log('join-path result:', result);
+  return result;
+});
+
+ipcMain.handle('get-basename', async (event, filePath) => {
+  return path.basename(filePath);
+});
+
 ipcMain.handle('copy-file', async (event, sourceFile, destinationPath, autoDelete = false) => {
   return await copyFileWithRetry(sourceFile, destinationPath, 0, autoDelete);
 });
@@ -183,15 +195,6 @@ async function copyFileWithRetry(sourceFile, destinationPath, retryCount = 0, au
     };
   }
 }
-
-// Add new IPC handlers for path operations
-ipcMain.handle('join-path', async (event, paths) => {
-  return path.join(...paths);
-});
-
-ipcMain.handle('get-basename', async (event, filePath) => {
-  return path.basename(filePath);
-});
 
 // Add handlers for folder management
 ipcMain.handle('check-folders-exist', async (event, usbPath) => {
