@@ -42,10 +42,14 @@ const ProgressPage = ({ appState, updateAppState }) => {
         const destPath = await window.electronAPI.joinPath(appState.usbFolderPath, file.folder);
         
         // Copy file with retry logic
-        const result = await window.electronAPI.copyFile(file, destPath);
+        const result = await window.electronAPI.copyFile(file, destPath, appState.autoDelete);
         
         if (result.success) {
-          setCompletedFiles(prev => [...prev, { ...file, destination: result.destination }]);
+          setCompletedFiles(prev => [...prev, { 
+            ...file, 
+            destination: result.destination,
+            autoDeleted: result.autoDeleted 
+          }]);
           setCopyProgress(prev => ({
             ...prev,
             completed: prev.completed + 1,
@@ -144,13 +148,18 @@ const ProgressPage = ({ appState, updateAppState }) => {
           {copyProgress.status === 'preparing' && (
             <div className="status status-info">
               ⏳ Preparing to copy files...
+              {appState.autoDelete && (
+                <div style={{ marginTop: '10px', fontSize: '14px' }}>
+                  🗑️ Auto-delete is enabled - original files will be removed after successful copy
+                </div>
+              )}
             </div>
           )}
           
           {copyProgress.status === 'copying' && copyProgress.currentFile && (
             <div>
               <div style={{ fontSize: '18px', fontWeight: '600', marginBottom: '10px' }}>
-                📄 Currently copying: <strong>{copyProgress.currentFile}</strong>
+                📄 Currently {appState.autoDelete ? 'moving' : 'copying'}: <strong>{copyProgress.currentFile}</strong>
               </div>
               <div style={{ fontSize: '16px', color: '#666', marginBottom: '10px' }}>
                 File {copyProgress.currentIndex + 1} of {copyProgress.total}
@@ -199,7 +208,7 @@ const ProgressPage = ({ appState, updateAppState }) => {
           {completedFiles.length > 0 && (
             <div style={{ marginBottom: '25px' }}>
               <h4 style={{ color: '#4CAF50', marginBottom: '15px' }}>
-                ✅ Successfully Copied ({completedFiles.length})
+                ✅ Successfully {appState.autoDelete ? 'Moved' : 'Copied'} ({completedFiles.length})
               </h4>
               <div style={{ maxHeight: '200px', overflow: 'auto' }}>
                 {completedFiles.map((file, index) => (
@@ -210,7 +219,12 @@ const ProgressPage = ({ appState, updateAppState }) => {
                     borderRadius: '4px',
                     fontSize: '14px'
                   }}>
-                    📁 {file.name} → {file.folder}
+                    <div>📁 {file.name} → {file.folder}</div>
+                    {file.autoDeleted && (
+                      <div style={{ color: '#ff6f00', fontSize: '12px', marginTop: '2px' }}>
+                        🗑️ Original file deleted from source
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -260,7 +274,7 @@ const ProgressPage = ({ appState, updateAppState }) => {
               onClick={handleStartCopy}
               style={{ fontSize: '20px', padding: '20px 40px' }}
             >
-              🚀 Start Copying
+              🚀 Start {appState.autoDelete ? 'Moving' : 'Copying'}
             </button>
           )}
           

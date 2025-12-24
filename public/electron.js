@@ -125,12 +125,12 @@ ipcMain.handle('get-usb-drives', async () => {
   }
 });
 
-ipcMain.handle('copy-file', async (event, sourceFile, destinationPath) => {
-  return await copyFileWithRetry(sourceFile, destinationPath, 0);
+ipcMain.handle('copy-file', async (event, sourceFile, destinationPath, autoDelete = false) => {
+  return await copyFileWithRetry(sourceFile, destinationPath, 0, autoDelete);
 });
 
 // Helper function for recursive retry
-async function copyFileWithRetry(sourceFile, destinationPath, retryCount = 0) {
+async function copyFileWithRetry(sourceFile, destinationPath, retryCount = 0, autoDelete = false) {
   try {
     const destFile = path.join(destinationPath, sourceFile.name);
     
@@ -148,10 +148,22 @@ async function copyFileWithRetry(sourceFile, destinationPath, retryCount = 0) {
       throw new Error('File size mismatch after copy');
     }
     
+    // Auto-delete original file if requested and copy was successful
+    if (autoDelete) {
+      try {
+        await fs.unlink(sourceFile.path);
+        console.log(`Auto-deleted original file: ${sourceFile.path}`);
+      } catch (deleteError) {
+        console.error(`Warning: Could not delete original file: ${deleteError.message}`);
+        // Don't fail the entire operation if delete fails
+      }
+    }
+    
     return {
       success: true,
       retries: retryCount,
-      destination: destFile
+      destination: destFile,
+      autoDeleted: autoDelete
     };
     
   } catch (error) {
@@ -160,13 +172,67 @@ async function copyFileWithRetry(sourceFile, destinationPath, retryCount = 0) {
     if (retryCount < 3) {
       // Retry after a short delay
       await new Promise(resolve => setTimeout(resolve, 1000));
-      return await copyFileWithRetry(sourceFile, destinationPath, retryCount + 1);
+      return await copyFileWithRetry(sourceFile, destinationPath, retryCount + 1, autoDelete);
     }
     
     return {
       success: false,
       error: error.message,
-      retries: retryCount
+      retries: retryCount,
+      autoDeleted: false
     };
   }
 }
+
+// Add new IPC handlers for path operations
+ipcMain.handle('join-path', async (event, paths) => {
+  return path.join(...paths);
+});
+
+ipcMain.handle('get-basename', async (event, filePath) => {
+  return path.basename(filePath);
+});
+
+// Add handlers for folder management
+ipcMain.handle('check-folders-exist', async (event, usbPath) => {
+  try {
+    const folders = ['Class 7', 'Class 8', 'Class 9'];
+    const folderStatus = {};
+    
+    for (const folder of folders) {
+      const folderPath = path.join(usbPath, folder);
+      try {
+        await fs.access(folderPath);
+        folderStatus[folder] = true;
+      } catch {
+        folderStatus[folder] = false;
+      }
+    }
+    
+    return folderStatus;
+  } catch (error) {
+    console.error('Error checking folders:', error);
+    return {};
+  }
+});
+
+ipcMain.handle('create-folders', async (event, usbPath, foldersToCreate) => {
+  try {
+    const results = {};
+    
+    for (const folder of foldersToCreate) {
+      const folderPath = path.join(usbPath, folder);
+      try {
+        await fs.mkdir(folderPath, { recursive: true });
+        results[folder] = { success: true };
+      } catch (error) {
+        results[folder] = { success: false, error: error.message };
+      }
+    }
+    
+    return results;
+  } catch (error) {
+    console.error('Error creating folders:', error);
+    return {};
+  }
+});

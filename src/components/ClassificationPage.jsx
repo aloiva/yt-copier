@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FileClassifier, classOptions } from '../services/fileClassifier';
+import FolderSetupModal from './FolderSetupModal';
 
 const ClassificationPage = ({ appState, updateAppState }) => {
   const [classifiedFiles, setClassifiedFiles] = useState([]);
   const [selectedFiles, setSelectedFiles] = useState(new Set());
   const [bulkClassification, setBulkClassification] = useState('');
   const [summary, setSummary] = useState({});
+  const [showFolderSetup, setShowFolderSetup] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -76,6 +78,12 @@ const ClassificationPage = ({ appState, updateAppState }) => {
   };
 
   const proceedToCopy = () => {
+    // Show folder setup modal first
+    setShowFolderSetup(true);
+  };
+
+  const handleFolderSetupComplete = () => {
+    setShowFolderSetup(false);
     updateAppState({ classifiedFiles });
     navigate('/progress');
   };
@@ -130,6 +138,46 @@ const ClassificationPage = ({ appState, updateAppState }) => {
           <div className="status status-warning">
             ❓ Unclassified: <strong>{summary.unclassified || 0}</strong>
           </div>
+        </div>
+
+        {/* Auto-delete setting */}
+        <div style={{
+          background: '#fff3e0',
+          padding: '20px',
+          borderRadius: '8px',
+          marginBottom: '25px',
+          border: '2px solid #ff9800'
+        }}>
+          <h3 style={{ margin: '0 0 15px 0', color: '#f57c00', fontSize: '18px' }}>
+            🗑️ File Management Option
+          </h3>
+          <label style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            fontSize: '16px',
+            cursor: 'pointer',
+            fontWeight: '600'
+          }}>
+            <input
+              type="checkbox"
+              checked={appState.autoDelete}
+              onChange={(e) => updateAppState({ autoDelete: e.target.checked })}
+              style={{ marginRight: '12px', transform: 'scale(1.5)' }}
+            />
+            <span>
+              🚮 Auto-delete original files after successful copy
+              <div style={{ 
+                fontSize: '14px', 
+                fontWeight: 'normal', 
+                color: '#666', 
+                marginTop: '5px',
+                marginLeft: '24px'
+              }}>
+                ⚠️ <strong>Warning:</strong> Original files will be permanently deleted from your phone after copying. 
+                Only enable this if you're sure you want to move (not copy) the files.
+              </div>
+            </span>
+          </label>
         </div>
 
         {/* Bulk actions */}
@@ -266,6 +314,13 @@ const ClassificationPage = ({ appState, updateAppState }) => {
           🚀 Start Copying ({classifiedFiles.length} files)
         </button>
       </div>
+
+      <FolderSetupModal 
+        usbPath={appState.usbFolderPath}
+        isOpen={showFolderSetup}
+        onClose={() => setShowFolderSetup(false)}
+        onComplete={handleFolderSetupComplete}
+      />
     </div>
   );
 };

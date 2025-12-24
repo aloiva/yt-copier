@@ -11,6 +11,7 @@ function App() {
     usbFolderPath: '',
     videoFiles: [],
     classifiedFiles: [],
+    autoDelete: false, // New setting for auto-delete
     copyProgress: {
       currentFile: '',
       completed: 0,
