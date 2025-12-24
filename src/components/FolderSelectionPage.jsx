@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-const FolderSelectionPage = ({ appState, updateAppState }) => {
+const FolderSelectionPage = ({ appState, updateAppState, openCategoryManager }) => {
   const [loading, setLoading] = useState(false);
   const [usbDrives, setUsbDrives] = useState([]);
   const [selectedUSB, setSelectedUSB] = useState('');
@@ -162,6 +162,14 @@ const FolderSelectionPage = ({ appState, updateAppState }) => {
             style={{ marginRight: '10px' }}
           >
             🔄 Refresh USB Drives
+          </button>
+          
+          <button 
+            className="btn btn-outline" 
+            onClick={openCategoryManager}
+            style={{ marginRight: '10px' }}
+          >
+            🏷️ Manage Categories
           </button>
         </div>
       </div>

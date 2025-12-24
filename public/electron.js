@@ -27,7 +27,10 @@ function createWindow() {
   // Load the app
   let startUrl;
   
-  if (isDev) {
+  // Force production mode if NODE_ENV is production or build exists
+  const forceProduction = process.env.NODE_ENV === 'production' || require('fs').existsSync(path.join(__dirname, '../build/index.html'));
+  
+  if (isDev && !forceProduction) {
     startUrl = 'http://localhost:3000';
   } else {
     // In production, determine the correct path for the build files

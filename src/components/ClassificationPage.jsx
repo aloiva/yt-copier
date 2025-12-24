@@ -3,13 +3,45 @@ import { useNavigate } from 'react-router-dom';
 import { FileClassifier, classOptions } from '../services/fileClassifier';
 import FolderSetupModal from './FolderSetupModal';
 
-const ClassificationPage = ({ appState, updateAppState }) => {
+const ClassificationPage = ({ appState, updateAppState, openCategoryManager }) => {
   const [classifiedFiles, setClassifiedFiles] = useState([]);
   const [selectedFiles, setSelectedFiles] = useState(new Set());
   const [bulkClassification, setBulkClassification] = useState('');
   const [summary, setSummary] = useState({});
   const [showFolderSetup, setShowFolderSetup] = useState(false);
   const navigate = useNavigate();
+
+  // Get available categories (custom + default)
+  const getAvailableCategories = () => {
+    const defaultOptions = classOptions.map(option => ({
+      ...option,
+      isCustom: false,
+      folderPath: option.folder // Use existing folder property for defaults
+    }));
+    
+    const customCategories = appState.categories || [];
+    
+    // Convert custom categories to options format
+    const customOptions = customCategories.map(category => ({
+      value: category.folderName,
+      label: category.name,
+      keywords: [], // Custom categories don't have auto-classification keywords
+      isCustom: true,
+      folderPath: getFullCategoryPath(category)
+    }));
+    
+    return [...customOptions, ...defaultOptions];
+  };
+  
+  // Helper function to get full category path
+  const getFullCategoryPath = (category) => {
+    if (!category.parentId) return category.folderName;
+    
+    const parent = appState.categories.find(cat => cat.id === category.parentId);
+    if (!parent) return category.folderName;
+    
+    return `${getFullCategoryPath(parent)}/${category.folderName}`;
+  };
 
   useEffect(() => {
     // Classify files when component mounts
@@ -40,14 +72,14 @@ const ClassificationPage = ({ appState, updateAppState }) => {
   };
 
   const handleSingleClassification = (fileId, newClassification) => {
-    const classOption = classOptions.find(opt => opt.value === newClassification);
+    const classOption = getAvailableCategories().find(opt => opt.value === newClassification);
     
     setClassifiedFiles(prev => prev.map(file => {
       if (file.id === fileId) {
         return {
           ...file,
           classification: newClassification,
-          folder: classOption?.folder || 'Other',
+          folder: classOption?.folderPath || 'Other',
           method: 'manual'
         };
       }
@@ -58,14 +90,14 @@ const ClassificationPage = ({ appState, updateAppState }) => {
   const applyBulkClassification = () => {
     if (!bulkClassification || selectedFiles.size === 0) return;
     
-    const classOption = classOptions.find(opt => opt.value === bulkClassification);
+    const classOption = getAvailableCategories().find(opt => opt.value === bulkClassification);
     
     setClassifiedFiles(prev => prev.map(file => {
       if (selectedFiles.has(file.id)) {
         return {
           ...file,
           classification: bulkClassification,
-          folder: classOption?.folder || 'Other',
+          folder: classOption?.folderPath || 'Other',
           method: 'manual'
         };
       }
@@ -180,6 +212,20 @@ const ClassificationPage = ({ appState, updateAppState }) => {
           </label>
         </div>
 
+        {/* Category Management */}
+        <div style={{ marginBottom: '25px', textAlign: 'center' }}>
+          <button 
+            className="btn btn-outline" 
+            onClick={openCategoryManager}
+            style={{ marginRight: '10px' }}
+          >
+            🏷️ Manage Categories
+          </button>
+          <span style={{ fontSize: '14px', color: '#666' }}>
+            Add custom categories or modify existing ones
+          </span>
+        </div>
+
         {/* Bulk actions */}
         {selectedFiles.size > 0 && (
           <div style={{
@@ -198,9 +244,9 @@ const ClassificationPage = ({ appState, updateAppState }) => {
                 style={{ padding: '10px', fontSize: '16px' }}
               >
                 <option value="">-- Choose Classification --</option>
-                {classOptions.map(option => (
+                {getAvailableCategories().map(option => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {option.label} {option.isCustom ? '(Custom)' : ''}
                   </option>
                 ))}
               </select>
@@ -285,9 +331,9 @@ const ClassificationPage = ({ appState, updateAppState }) => {
                     style={{ minWidth: '180px' }}
                   >
                     <option value="unclassified">❓ Unclassified</option>
-                    {classOptions.map(option => (
+                    {getAvailableCategories().map(option => (
                       <option key={option.value} value={option.value}>
-                        {option.label}
+                        {option.label} {option.isCustom ? '(Custom)' : ''}
                       </option>
                     ))}
                   </select>
