@@ -103,6 +103,18 @@ body {
   transform: none;
 }
 
+.btn-disabled {
+  background: #6c757d !important;
+  color: white;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.btn-disabled:hover {
+  background: #6c757d !important;
+  transform: none;
+}
+
 /* Navigation buttons */
 .nav-buttons {
   display: flex;

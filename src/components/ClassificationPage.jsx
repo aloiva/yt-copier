@@ -22,6 +22,10 @@ const ClassificationPage = ({ appState, updateAppState, openCategoryManager }) =
     const classified = FileClassifier.classifyFiles(appState.videoFiles, appState.categories || []);
     setClassifiedFiles(classified);
     setSummary(FileClassifier.getClassificationSummary(classified, appState.categories || []));
+    
+    // Select all files by default
+    const allIds = new Set(classified.map(file => file.id));
+    setSelectedFiles(allIds);
   }, [appState.videoFiles, appState.categories]);
 
   const handleFileSelection = (fileId) => {
@@ -84,13 +88,23 @@ const ClassificationPage = ({ appState, updateAppState, openCategoryManager }) =
   };
 
   const proceedToCopy = () => {
+    // Only include selected files for copying
+    const selectedFilesForCopy = classifiedFiles.filter(file => selectedFiles.has(file.id));
+    
+    if (selectedFilesForCopy.length === 0) {
+      alert('Please select at least one file to copy.');
+      return;
+    }
+    
     // Show folder setup modal first
     setShowFolderSetup(true);
   };
 
   const handleFolderSetupComplete = () => {
     setShowFolderSetup(false);
-    updateAppState({ classifiedFiles });
+    // Only pass selected files to the progress page
+    const selectedFilesForCopy = classifiedFiles.filter(file => selectedFiles.has(file.id));
+    updateAppState({ classifiedFiles: selectedFilesForCopy });
     navigate('/progress');
   };
 
@@ -127,22 +141,46 @@ const ClassificationPage = ({ appState, updateAppState, openCategoryManager }) =
           background: '#f8f9fa', 
           padding: '20px', 
           borderRadius: '8px', 
-          marginBottom: '25px',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '15px'
+          marginBottom: '25px'
         }}>
-          <div className="status status-info">
-            📚 Class 7: <strong>{summary.class7 || 0}</strong>
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gap: '15px',
+            marginBottom: '15px'
+          }}>
+            <div className="status status-info">
+              📚 Class 7: <strong>{summary.class7 || 0}</strong>
+            </div>
+            <div className="status status-info">
+              📚 Class 8: <strong>{summary.class8 || 0}</strong>
+            </div>
+            <div className="status status-info">
+              📚 Class 9: <strong>{summary.class9 || 0}</strong>
+            </div>
+            <div className="status status-warning">
+              ❓ Unclassified: <strong>{summary.unclassified || 0}</strong>
+            </div>
           </div>
-          <div className="status status-info">
-            📚 Class 8: <strong>{summary.class8 || 0}</strong>
-          </div>
-          <div className="status status-info">
-            📚 Class 9: <strong>{summary.class9 || 0}</strong>
-          </div>
-          <div className="status status-warning">
-            ❓ Unclassified: <strong>{summary.unclassified || 0}</strong>
+          
+          {/* Selection Summary */}
+          <div style={{ 
+            borderTop: '1px solid #dee2e6', 
+            paddingTop: '15px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '15px'
+          }}>
+            <div className="status status-success">
+              ✅ Selected: <strong>{selectedFiles.size}</strong> of <strong>{classifiedFiles.length}</strong> files
+            </div>
+            <button 
+              className="btn btn-outline"
+              onClick={handleSelectAll}
+              style={{ padding: '8px 16px', fontSize: '14px' }}
+            >
+              {selectedFiles.size === classifiedFiles.length ? '☐ Deselect All' : '☑️ Select All'}
+            </button>
           </div>
         </div>
 
@@ -327,17 +365,19 @@ const ClassificationPage = ({ appState, updateAppState, openCategoryManager }) =
         </button>
         
         <button 
-          className="btn btn-primary"
+          className={`btn ${selectedFiles.size > 0 ? 'btn-primary' : 'btn-disabled'}`}
           onClick={proceedToCopy}
+          disabled={selectedFiles.size === 0}
           style={{ fontSize: '20px', padding: '20px 40px' }}
         >
-          🚀 Start Copying ({classifiedFiles.length} files)
+          🚀 Start Copying ({selectedFiles.size} of {classifiedFiles.length} files selected)
         </button>
       </div>
 
       <FolderSetupModal 
         usbPath={appState.usbFolderPath}
         categories={appState.categories}
+        classifiedFiles={classifiedFiles}
         isOpen={showFolderSetup}
         onClose={() => setShowFolderSetup(false)}
         onComplete={handleFolderSetupComplete}

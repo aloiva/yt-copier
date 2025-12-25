@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
-const FolderSetupModal = ({ usbPath, categories, isOpen, onClose, onComplete }) => {
+const FolderSetupModal = ({ usbPath, categories, classifiedFiles, isOpen, onClose, onComplete }) => {
   const [folderStatus, setFolderStatus] = useState({});
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -30,20 +30,39 @@ const FolderSetupModal = ({ usbPath, categories, isOpen, onClose, onComplete }) 
       return ['Other']; // Fallback folder
     }
     
-    // Helper function to get full folder path for categories with parents
-    const getFullPath = (category) => {
-      if (!category.parentId) return category.folderName || category.name;
-      
-      const parent = categories.find(cat => cat.id === category.parentId);
-      if (!parent) return category.folderName || category.name;
-      
-      return `${getFullPath(parent)}/${category.folderName || category.name}`;
-    };
+    // Get unique folders that actually have classified files
+    const foldersWithFiles = new Set();
     
-    // Get full paths for all categories (including nested ones)
-    const folders = categories.map(category => getFullPath(category));
-    folders.push('Other'); // Always include Other folder
-    return [...new Set(folders)]; // Remove duplicates
+    if (classifiedFiles && classifiedFiles.length > 0) {
+      // Only check folders that have files assigned to them
+      classifiedFiles.forEach(file => {
+        if (file.folder && file.folder !== 'unclassified') {
+          foldersWithFiles.add(file.folder);
+        }
+      });
+      
+      // If no files are classified or all are unclassified, add Other folder
+      if (foldersWithFiles.size === 0) {
+        foldersWithFiles.add('Other');
+      }
+    } else {
+      // Fallback: check all category folders if no classified files provided
+      const getFullPath = (category) => {
+        if (!category.parentId) return category.folderName || category.name;
+        
+        const parent = categories.find(cat => cat.id === category.parentId);
+        if (!parent) return category.folderName || category.name;
+        
+        return `${getFullPath(parent)}/${category.folderName || category.name}`;
+      };
+      
+      categories.forEach(category => {
+        foldersWithFiles.add(getFullPath(category));
+      });
+      foldersWithFiles.add('Other');
+    }
+    
+    return Array.from(foldersWithFiles);
   };
 
   const createMissingFolders = async () => {

@@ -10,6 +10,93 @@ const CategoryManager = ({ categories, onCategoriesChange, onClose, onResetToDef
   const [editingName, setEditingName] = useState('');
   const [editingFolderName, setEditingFolderName] = useState('');
   const [editingKeywords, setEditingKeywords] = useState('');
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [keywordSuggestions, setKeywordSuggestions] = useState([]);
+
+  // Category templates for common use cases
+  const categoryTemplates = [
+    {
+      name: 'Academic - Science',
+      folderName: 'Science',
+      keywords: ['science', 'physics', 'chemistry', 'biology', 'experiment', 'lab'],
+      description: 'For science-related educational content'
+    },
+    {
+      name: 'Academic - Mathematics', 
+      folderName: 'Math',
+      keywords: ['math', 'mathematics', 'algebra', 'geometry', 'calculus', 'equation'],
+      description: 'For mathematics tutorials and lessons'
+    },
+    {
+      name: 'Academic - History',
+      folderName: 'History', 
+      keywords: ['history', 'historical', 'ancient', 'war', 'civilization', 'timeline'],
+      description: 'For history lessons and documentaries'
+    },
+    {
+      name: 'Academic - Language Arts',
+      folderName: 'English',
+      keywords: ['english', 'literature', 'grammar', 'writing', 'reading', 'essay'],
+      description: 'For language and literature content'
+    },
+    {
+      name: 'Fitness & Health',
+      folderName: 'Fitness',
+      keywords: ['gym', 'workout', 'fitness', 'exercise', 'health', 'training'],
+      description: 'For fitness and health-related videos'
+    },
+    {
+      name: 'Entertainment',
+      folderName: 'Entertainment',
+      keywords: ['entertainment', 'fun', 'comedy', 'music', 'dance', 'movie'],
+      description: 'For entertainment and leisure content'
+    }
+  ];
+
+  // Smart keyword suggestions based on category name
+  const generateKeywordSuggestions = (categoryName) => {
+    const name = categoryName.toLowerCase();
+    const suggestions = new Set();
+    
+    // Extract words from category name
+    const words = name.split(/\s+/);
+    words.forEach(word => {
+      if (word.length > 2) {
+        suggestions.add(word);
+        // Add common variations
+        suggestions.add(word + 's'); // plural
+        if (word.endsWith('y')) {
+          suggestions.add(word.slice(0, -1) + 'ies'); // y to ies
+        }
+      }
+    });
+    
+    // Add contextual suggestions
+    if (name.includes('class') || name.includes('grade')) {
+      const classMatch = name.match(/(\d+)/);
+      if (classMatch) {
+        const num = classMatch[1];
+        suggestions.add(`class ${num}`);
+        suggestions.add(`grade ${num}`);
+        suggestions.add(`std ${num}`);
+        suggestions.add(`${num}th`);
+      }
+    }
+    
+    if (name.includes('science')) {
+      ['physics', 'chemistry', 'biology', 'experiment', 'lab'].forEach(s => suggestions.add(s));
+    }
+    
+    if (name.includes('math')) {
+      ['algebra', 'geometry', 'calculus', 'equation', 'mathematics'].forEach(s => suggestions.add(s));
+    }
+    
+    if (name.includes('gym') || name.includes('fitness')) {
+      ['workout', 'exercise', 'training', 'health', 'muscle'].forEach(s => suggestions.add(s));
+    }
+    
+    return Array.from(suggestions).filter(s => s.length > 1);
+  };
 
   useEffect(() => {
     setLocalCategories(categories || []);
@@ -34,10 +121,45 @@ const CategoryManager = ({ categories, onCategoriesChange, onClose, onResetToDef
     };
 
     setLocalCategories([...localCategories, newCategory]);
+    clearForm();
+  };
+  
+  const addFromTemplate = (template) => {
+    const newCategory = {
+      id: generateId(template.name),
+      name: template.name,
+      parentId: selectedParentId,
+      folderName: template.folderName,
+      keywords: [...template.keywords]
+    };
+    
+    setLocalCategories([...localCategories, newCategory]);
+    setShowTemplates(false);
+  };
+  
+  const clearForm = () => {
     setNewCategoryName('');
     setNewCategoryFolderName('');
     setNewCategoryKeywords('');
     setSelectedParentId(null);
+    setKeywordSuggestions([]);
+  };
+  
+  const handleNameChange = (name) => {
+    setNewCategoryName(name);
+    if (name.trim()) {
+      setKeywordSuggestions(generateKeywordSuggestions(name));
+    } else {
+      setKeywordSuggestions([]);
+    }
+  };
+  
+  const addSuggestedKeyword = (keyword) => {
+    const currentKeywords = newCategoryKeywords.split(',').map(k => k.trim()).filter(k => k.length > 0);
+    if (!currentKeywords.includes(keyword)) {
+      const newKeywords = [...currentKeywords, keyword].join(', ');
+      setNewCategoryKeywords(newKeywords);
+    }
   };
 
   const deleteCategory = (categoryId) => {
@@ -233,63 +355,163 @@ const CategoryManager = ({ categories, onCategoriesChange, onClose, onResetToDef
         <div className="modal-body">
           {/* Add new category section */}
           <div className="add-category-section">
-            <h3>Add New Category</h3>
-            <div className="form-row">
-              <div className="form-group">
-                <label>Category Name (Display Name):</label>
-                <input
-                  type="text"
-                  value={newCategoryName}
-                  onChange={(e) => setNewCategoryName(e.target.value)}
-                  placeholder="e.g., Gym Videos, Science Topics, etc."
-                  className="form-input"
-                  onKeyPress={(e) => e.key === 'Enter' && addCategory()}
-                />
-                <small className="help-text">This is how the category appears in the app</small>
-              </div>
-              <div className="form-group">
-                <label>Folder Name (Directory Name):</label>
-                <input
-                  type="text"
-                  value={newCategoryFolderName}
-                  onChange={(e) => setNewCategoryFolderName(e.target.value)}
-                  placeholder="e.g., Gym Videos, Science, etc. (leave empty to use category name)"
-                  className="form-input"
-                  onKeyPress={(e) => e.key === 'Enter' && addCategory()}
-                />
-                <small className="help-text">This will be the actual folder name on your USB drive</small>
-              </div>
-              <div className="form-group">
-                <label>Keywords (comma-separated):</label>
-                <input
-                  type="text"
-                  value={newCategoryKeywords}
-                  onChange={(e) => setNewCategoryKeywords(e.target.value)}
-                  placeholder="e.g., class 9, grade 9, ninth, 9th"
-                  className="form-input"
-                  onKeyPress={(e) => e.key === 'Enter' && addCategory()}
-                />
-                <small className="help-text">These keywords will be used to auto-classify files</small>
-              </div>
-              <div className="form-group">
-                <label>Parent Category (optional):</label>
-                <select
-                  value={selectedParentId || ''}
-                  onChange={(e) => setSelectedParentId(e.target.value || null)}
-                  className="form-select"
-                >
-                  <option value="">None (Root Category)</option>
-                  {localCategories.map(cat => (
-                    <option key={cat.id} value={cat.id}>
-                      {getFullPath(cat, false)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <button onClick={addCategory} className="btn btn-primary">
-                ➕ Add Category
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h3>Add New Category</h3>
+              <button 
+                className="btn btn-outline"
+                onClick={() => setShowTemplates(!showTemplates)}
+                style={{ fontSize: '14px', padding: '8px 16px' }}
+              >
+                {showTemplates ? '📝 Custom Category' : '📋 Use Template'}
               </button>
             </div>
+            
+            {showTemplates ? (
+              <div className="template-section">
+                <h4 style={{ marginBottom: '15px', color: '#666' }}>Choose a Template:</h4>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '15px' }}>
+                  {categoryTemplates.map((template, index) => (
+                    <div 
+                      key={index}
+                      onClick={() => addFromTemplate(template)}
+                      style={{
+                        border: '2px solid #e9ecef',
+                        borderRadius: '8px',
+                        padding: '15px',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s',
+                        backgroundColor: '#fff'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.target.style.borderColor = '#4CAF50';
+                        e.target.style.backgroundColor = '#f8fff8';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.target.style.borderColor = '#e9ecef';
+                        e.target.style.backgroundColor = '#fff';
+                      }}
+                    >
+                      <div style={{ fontWeight: '600', marginBottom: '5px' }}>{template.name}</div>
+                      <div style={{ fontSize: '12px', color: '#666', marginBottom: '10px' }}>{template.description}</div>
+                      <div style={{ fontSize: '11px', color: '#888' }}>
+                        Keywords: {template.keywords.join(', ')}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ marginTop: '15px', textAlign: 'center' }}>
+                  <button 
+                    className="btn btn-outline"
+                    onClick={() => setShowTemplates(false)}
+                  >
+                    ← Back to Custom Category
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="custom-category-form">
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Category Name (Display Name):</label>
+                    <input
+                      type="text"
+                      value={newCategoryName}
+                      onChange={(e) => handleNameChange(e.target.value)}
+                      placeholder="e.g., Gym Videos, Science Topics, etc."
+                      className="form-input"
+                      onKeyPress={(e) => e.key === 'Enter' && addCategory()}
+                    />
+                    <small className="help-text">This is how the category appears in the app</small>
+                  </div>
+                  <div className="form-group">
+                    <label>Folder Name (Directory Name):</label>
+                    <input
+                      type="text"
+                      value={newCategoryFolderName}
+                      onChange={(e) => setNewCategoryFolderName(e.target.value)}
+                      placeholder="e.g., Gym Videos, Science, etc. (leave empty to use category name)"
+                      className="form-input"
+                      onKeyPress={(e) => e.key === 'Enter' && addCategory()}
+                    />
+                    <small className="help-text">This will be the actual folder name on your USB drive</small>
+                  </div>
+                </div>
+                
+                <div className="form-group">
+                  <label>Keywords (comma-separated):</label>
+                  <input
+                    type="text"
+                    value={newCategoryKeywords}
+                    onChange={(e) => setNewCategoryKeywords(e.target.value)}
+                    placeholder="e.g., class 9, grade 9, ninth, 9th"
+                    className="form-input"
+                    onKeyPress={(e) => e.key === 'Enter' && addCategory()}
+                  />
+                  <small className="help-text">These keywords will be used to auto-classify files</small>
+                  
+                  {/* Smart keyword suggestions */}
+                  {keywordSuggestions.length > 0 && (
+                    <div style={{ marginTop: '10px' }}>
+                      <small style={{ color: '#666', display: 'block', marginBottom: '5px' }}>💡 Suggested keywords:</small>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                        {keywordSuggestions.slice(0, 8).map((suggestion, index) => (
+                          <button
+                            key={index}
+                            type="button"
+                            onClick={() => addSuggestedKeyword(suggestion)}
+                            style={{
+                              padding: '4px 8px',
+                              fontSize: '12px',
+                              border: '1px solid #dee2e6',
+                              borderRadius: '12px',
+                              background: '#f8f9fa',
+                              cursor: 'pointer',
+                              transition: 'all 0.2s'
+                            }}
+                            onMouseEnter={(e) => {
+                              e.target.style.backgroundColor = '#e9ecef';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.target.style.backgroundColor = '#f8f9fa';
+                            }}
+                          >
+                            + {suggestion}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                
+                <div className="form-group">
+                  <label>Parent Category (optional):</label>
+                  <select
+                    value={selectedParentId || ''}
+                    onChange={(e) => setSelectedParentId(e.target.value || null)}
+                    className="form-select"
+                  >
+                    <option value="">None (Root Category)</option>
+                    {localCategories.map(cat => (
+                      <option key={cat.id} value={cat.id}>
+                        {getFullPath(cat, false)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+                  <button 
+                    className="btn btn-outline"
+                    onClick={clearForm}
+                  >
+                    🗑️ Clear Form
+                  </button>
+                  <button onClick={addCategory} className="btn btn-primary">
+                    ➕ Add Category
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Categories list */}
